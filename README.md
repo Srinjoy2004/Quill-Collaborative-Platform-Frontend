@@ -4,8 +4,9 @@ A complete React frontend for a Google-Docs-style collaborative editor:
 authentication, document list, realtime editing with Yjs, live presence,
 sharing, version history, exports and offline support.
 
-The backend lives in `../backend` (not implemented yet). The exact API contract
-this client expects is documented in [`../backend/README.md`](../backend/README.md).
+The backend lives in `../backend`. The exact API contract this client expects is
+documented in [`../backend/README.md`](../backend/README.md) and
+[`../backend/docs/API.md`](../backend/docs/API.md).
 
 ---
 
