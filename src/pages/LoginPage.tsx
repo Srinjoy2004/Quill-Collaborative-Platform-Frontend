@@ -111,7 +111,7 @@ export function LoginPage() {
 
       <p className="mt-6 text-center text-sm text-slate-500">
         New to Quill?{' '}
-        <Link to="/register" className="font-medium text-brand-600 hover:text-brand-700 hover:underline">
+        <Link to="/register" state={location.state} className="font-medium text-brand-600 hover:text-brand-700 hover:underline">
           Create an account
         </Link>
       </p>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, Loader2, ShieldCheck, UserPlus, X } from 'lucide-react'
+import { Check, Copy, Loader2, Mail, RefreshCw, ShieldCheck, UserPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { docsApi } from '@/api/docs'
@@ -13,7 +13,7 @@ import { RoleBadge } from '@/components/ui/RoleBadge'
 import { useAuth } from '@/context/AuthContext'
 import { getErrorMessage } from '@/lib/api'
 import { queryKeys } from '@/lib/queryClient'
-import { copyToClipboard } from '@/lib/utils'
+import { cn, copyToClipboard } from '@/lib/utils'
 import { ASSIGNABLE_ROLES, type Member, type Role } from '@/types'
 
 interface ShareModalProps {
@@ -105,14 +105,26 @@ export function ShareModal({ docId, open, onClose, canManage }: ShareModalProps)
     queryKey: queryKeys.members(docId),
     queryFn: () => docsApi.members(docId),
     enabled: open,
+    // Delivery happens in the background; poll briefly while an invitation is
+    // still marked as sending.
+    refetchInterval: (query) =>
+      query.state.data?.invites.some((invite) => invite.emailStatus === 'pending')
+        ? 4000
+        : false,
   })
 
   const inviteMutation = useMutation({
     mutationFn: () => docsApi.invite(docId, email.trim(), role),
-    onSuccess: (members) => {
-      queryClient.setQueryData(queryKeys.members(docId), members)
+    onSuccess: (access) => {
+      queryClient.setQueryData(queryKeys.members(docId), access)
+      const invitedEmail = email.trim().toLowerCase()
+      const pending = access.invites.some((invite) => invite.email === invitedEmail)
       setEmail('')
-      toast.success('Invitation sent')
+      toast.success(
+        pending
+          ? 'Invitation saved — it activates when they sign up.'
+          : 'Access granted',
+      )
     },
     onError: (error) => toast.error(getErrorMessage(error, 'Could not invite this person')),
   })
@@ -120,11 +132,34 @@ export function ShareModal({ docId, open, onClose, canManage }: ShareModalProps)
   const roleMutation = useMutation({
     mutationFn: (variables: { userId: string; role: Role }) =>
       docsApi.updateMember(docId, variables.userId, variables.role),
-    onSuccess: (members) => {
-      queryClient.setQueryData(queryKeys.members(docId), members)
+    onSuccess: (access) => {
+      queryClient.setQueryData(queryKeys.members(docId), access)
       toast.success('Access updated')
     },
     onError: (error) => toast.error(getErrorMessage(error, 'Could not update access')),
+  })
+
+  const revokeMutation = useMutation({
+    mutationFn: (inviteId: string) => docsApi.revokeInvite(docId, inviteId),
+    onSuccess: (access) => {
+      queryClient.setQueryData(queryKeys.members(docId), access)
+      toast.success('Invitation revoked')
+    },
+    onError: (error) => toast.error(getErrorMessage(error, 'Could not revoke this invitation')),
+  })
+
+  const resendMutation = useMutation({
+    mutationFn: (inviteId: string) => docsApi.resendInvite(docId, inviteId),
+    onSuccess: (access) => {
+      queryClient.setQueryData(queryKeys.members(docId), access)
+      const failed = access.invites.some(
+        (invite) => invite.emailStatus === 'failed',
+      )
+      toast.success(
+        failed ? 'Email still could not be sent' : 'Invitation email resent',
+      )
+    },
+    onError: (error) => toast.error(getErrorMessage(error, 'Could not resend the email')),
   })
 
   const removeMutation = useMutation({
@@ -165,7 +200,8 @@ export function ShareModal({ docId, open, onClose, canManage }: ShareModalProps)
     inviteMutation.mutate()
   }
 
-  const members = membersQuery.data ?? []
+  const members = membersQuery.data?.members ?? []
+  const invites = membersQuery.data?.invites ?? []
 
   return (
     <>
@@ -297,6 +333,71 @@ export function ShareModal({ docId, open, onClose, canManage }: ShareModalProps)
               </ul>
             )}
           </div>
+
+          {invites.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Pending invitations
+                </h3>
+                <span className="text-xs text-slate-400">{invites.length}</span>
+              </div>
+              <ul className="mt-1 divide-y divide-slate-100">
+                {invites.map((invite) => (
+                  <li key={invite.id} className="flex items-center gap-3 py-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                      <Mail className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-900">
+                        {invite.email}
+                      </p>
+                      <p className="truncate text-xs text-slate-400">
+                        {invite.emailStatus === 'failed'
+                          ? 'Email could not be sent'
+                          : invite.emailStatus === 'sent'
+                            ? 'Invitation email sent'
+                            : 'Sending invitation email…'}
+                        {invite.invitedBy ? ` · invited by ${invite.invitedBy.name}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <RoleBadge role={invite.role} />
+                      {canManage && (
+                        <Button
+                          variant="ghost"
+                          size="iconSm"
+                          onClick={() => resendMutation.mutate(invite.id)}
+                          disabled={resendMutation.isPending}
+                          title={`Resend invitation email to ${invite.email}`}
+                          aria-label={`Resend invitation email to ${invite.email}`}
+                        >
+                          <RefreshCw
+                            className={cn(
+                              'h-3.5 w-3.5',
+                              resendMutation.isPending && 'animate-spin',
+                            )}
+                          />
+                        </Button>
+                      )}
+                      {canManage && (
+                        <Button
+                          variant="dangerGhost"
+                          size="iconSm"
+                          onClick={() => revokeMutation.mutate(invite.id)}
+                          disabled={revokeMutation.isPending}
+                          title={`Revoke invitation for ${invite.email}`}
+                          aria-label={`Revoke invitation for ${invite.email}`}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </Dialog>
 

@@ -18,7 +18,7 @@ documented in [`../backend/README.md`](../backend/README.md) and
 | Documents | List, search (debounced), create, rename, delete, copy link |
 | Editor | Tiptap rich text, headings, lists, quotes, code, undo/redo, keyboard shortcuts |
 | Realtime | Yjs document sync over WebSocket, live cursors, presence avatars |
-| Sharing | Members list, invite by email, role changes, remove access, copy link |
+| Sharing | Members list, invite by email (emailed, pending for people without accounts, resend, revoke), role changes, remove access, copy link |
 | History | Save named versions, preview (sanitized HTML), restore, delete |
 | Export | HTML, plain text and Markdown via the backend export endpoint |
 | Offline | IndexedDB cache (`y-indexeddb`), connection badge, offline banner |

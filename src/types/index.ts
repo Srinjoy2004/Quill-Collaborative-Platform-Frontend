@@ -27,8 +27,24 @@ export interface Member {
   avatarUrl?: string | null
 }
 
+export interface DocumentInvite {
+  id: string
+  email: string
+  role: Role
+  invitedBy?: { id: string; name: string } | null
+  emailStatus: 'pending' | 'sent' | 'failed'
+  emailSentAt?: string | null
+  createdAt: string
+}
+
+export interface DocumentAccess {
+  members: Member[]
+  invites: DocumentInvite[]
+}
+
 export interface DocumentDetail extends DocumentSummary {
   members?: Member[]
+  invites?: DocumentInvite[]
 }
 
 export interface VersionSummary {

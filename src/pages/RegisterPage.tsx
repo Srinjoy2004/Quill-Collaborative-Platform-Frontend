@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { authApi } from '@/api/auth'
 import { AuthShell } from '@/components/auth/AuthShell'
@@ -13,6 +13,9 @@ import { getErrorMessage } from '@/lib/api'
 export function RegisterPage() {
   const { status, setUser } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const from =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/'
   const queryClient = useQueryClient()
 
   const [name, setName] = useState('')
@@ -27,13 +30,13 @@ export function RegisterPage() {
     onSuccess: (user) => {
       setUser(user)
       queryClient.invalidateQueries()
-      navigate('/', { replace: true })
+      navigate(from, { replace: true })
     },
     onError: (cause) => setError(getErrorMessage(cause, 'Could not create your account.')),
   })
 
   if (status === 'authenticated') {
-    return <Navigate to="/" replace />
+    return <Navigate to={from} replace />
   }
 
   return (
@@ -135,7 +138,7 @@ export function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-slate-500">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-brand-600 hover:text-brand-700 hover:underline">
+        <Link to="/login" state={location.state} className="font-medium text-brand-600 hover:text-brand-700 hover:underline">
           Sign in
         </Link>
       </p>
