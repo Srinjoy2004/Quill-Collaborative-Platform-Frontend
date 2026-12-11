@@ -13,7 +13,7 @@ this client expects is documented in [`../backend/README.md`](../backend/README.
 
 | Area | Details |
 | --- | --- |
-| Auth | Login, register, logout, session bootstrap, protected routes, 401 handling |
+| Auth | Login, register, logout, session bootstrap, profile editing, protected routes, 401 handling |
 | Documents | List, search (debounced), create, rename, delete, copy link |
 | Editor | Tiptap rich text, headings, lists, quotes, code, undo/redo, keyboard shortcuts |
 | Realtime | Yjs document sync over WebSocket, live cursors, presence avatars |
@@ -83,7 +83,7 @@ src/
 │  ├─ documents/      DocumentCard + skeleton
 │  ├─ editor/         DocumentEditor, Toolbar, PresenceBar, ConnectionBadge,
 │  │                  ShareModal, HistoryPanel, ExportMenu, EditorSkeleton
-│  ├─ layout/         AppHeader, UserMenu, ProtectedRoute
+│  ├─ layout/         AppHeader, UserMenu, ProfileDialog, ProtectedRoute
 │  └─ ui/             Button, Input, Avatar, Dialog, Dropdown, RoleBadge, …
 ├─ context/           AuthContext (React Query-backed session)
 ├─ hooks/             useCollabSession, useAwareness, useDebouncedValue, useOnlineStatus

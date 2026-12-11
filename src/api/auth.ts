@@ -10,6 +10,16 @@ export interface RegisterInput extends Credentials {
   name: string
 }
 
+export interface UpdateProfileInput {
+  name?: string
+  avatarUrl?: string | null
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string
+  newPassword: string
+}
+
 export const authApi = {
   async me(): Promise<User | null> {
     try {
@@ -41,5 +51,20 @@ export const authApi = {
 
   async logout(): Promise<void> {
     await request<void>('/api/auth/logout', { method: 'POST' })
+  },
+
+  async updateProfile(input: UpdateProfileInput): Promise<User> {
+    const data = await request<{ user: User }>('/api/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+    return data.user
+  },
+
+  async changePassword(input: ChangePasswordInput): Promise<void> {
+    await request<void>('/api/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
   },
 }
