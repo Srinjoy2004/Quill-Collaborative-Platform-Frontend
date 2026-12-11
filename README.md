@@ -116,7 +116,8 @@ content. REST is used for metadata (title, preview text, members, versions).
 
 - Version restore is performed client-side: the version's `contentJSON` is
   applied with `editor.commands.setContent(json, true)`, which becomes a normal
-  Yjs update and syncs to everyone. The backend only stores versions.
+  Yjs update and syncs to everyone. The backend stores the live Yjs update log
+  and snapshots; versions will be a separate named snapshot.
 - The preview text shown in the document list is pushed with a 1.5 s debounce
   while typing.
 - Commenter and viewer roles are read-only in this UI (comments are not part of

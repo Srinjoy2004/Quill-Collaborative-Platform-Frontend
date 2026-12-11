@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import { WebsocketProvider } from 'y-websocket'
 
+import { authApi } from '@/api/auth'
 import { WS_URL } from '@/lib/constants'
 import { getUserColor } from '@/lib/utils'
 import type { User } from '@/types'
@@ -24,6 +25,7 @@ export function useCollabSession(docId: string, user: User) {
   useEffect(() => {
     let disposed = false
     let created: CollabSession | null = null
+    let detachListeners: (() => void) | null = null
 
     try {
       const ydoc = new Y.Doc()
@@ -38,6 +40,41 @@ export function useCollabSession(docId: string, user: User) {
         color: getUserColor(user.id),
         avatarUrl: user.avatarUrl ?? null,
       })
+
+      // Access tokens live 15 minutes. When the websocket upgrade is rejected
+      // with 4401 (expired access cookie), make any REST call so the auth
+      // middleware silently renews the cookie, then reconnect once.
+      let reauthAttempts = 0
+      let reauthPending = false
+
+      const handleClosed = (event: { code: number; reason: string }) => {
+        if (event.code !== 4401 || reauthPending || reauthAttempts >= 2) return
+
+        reauthPending = true
+        void authApi
+          .me()
+          .then((currentUser) => {
+            if (!disposed && currentUser) {
+              reauthAttempts += 1
+              provider.connect()
+            }
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            reauthPending = false
+          })
+      }
+
+      const handleStatus = (event: { status: 'connecting' | 'connected' | 'disconnected' }) => {
+        if (event.status === 'connected') reauthAttempts = 0
+      }
+
+      provider.on('closed', handleClosed)
+      provider.on('status', handleStatus)
+      detachListeners = () => {
+        provider.off('closed', handleClosed)
+        provider.off('status', handleStatus)
+      }
 
       created = { ydoc, provider, persistence }
       if (!disposed) {
@@ -54,8 +91,10 @@ export function useCollabSession(docId: string, user: User) {
     return () => {
       disposed = true
       setSession(null)
+      detachListeners?.()
       if (created) {
         created.provider.destroy()
+        created.persistence.destroy()
         created.ydoc.destroy()
       }
     }
