@@ -24,13 +24,15 @@ import { Input } from '@/components/ui/Input'
 import { getErrorMessage } from '@/lib/api'
 import { queryKeys } from '@/lib/queryClient'
 import { formatDateTime } from '@/lib/utils'
-import type { VersionSummary } from '@/types'
+import type { DocumentDetail, VersionSummary } from '@/types'
 
 interface HistoryPanelProps {
   docId: string
   open: boolean
   onClose: () => void
   canEdit: boolean
+  canManage: boolean
+  currentUserId: string
   editor: Editor | null
 }
 
@@ -38,7 +40,15 @@ function defaultVersionName(): string {
   return `Version — ${formatDateTime(new Date())}`
 }
 
-export function HistoryPanel({ docId, open, onClose, canEdit, editor }: HistoryPanelProps) {
+export function HistoryPanel({
+  docId,
+  open,
+  onClose,
+  canEdit,
+  canManage,
+  currentUserId,
+  editor,
+}: HistoryPanelProps) {
   const queryClient = useQueryClient()
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -79,14 +89,23 @@ export function HistoryPanel({ docId, open, onClose, canEdit, editor }: HistoryP
 
   const restoreMutation = useMutation({
     mutationFn: async (versionId: string) => {
-      const version = await versionsApi.get(docId, versionId)
       if (!editor) throw new Error('The editor is still loading')
-      const content = version.contentJSON ?? version.previewHtml
+
+      // The server validates access and returns the stored content. Applying it
+      // inside the collaborative editor is a normal Yjs transaction, so every
+      // connected peer converges and the change is persisted like any edit.
+      const result = await versionsApi.restore(docId, versionId)
+      const content = result.version.contentJSON ?? result.version.previewHtml
       if (!content) throw new Error('This version has no restorable content')
+
       editor.commands.setContent(content as never, true)
-      return version
+      return result
     },
-    onSuccess: (version) => {
+    onSuccess: ({ doc, version }) => {
+      queryClient.setQueryData<DocumentDetail>(queryKeys.doc(docId), (current) =>
+        current ? { ...current, ...doc } : current,
+      )
+      queryClient.invalidateQueries({ queryKey: ['docs'], refetchType: 'none' })
       setRestoreTarget(null)
       setPreviewId(null)
       toast.success(`Restored “${version.name}”`)
@@ -267,7 +286,7 @@ export function HistoryPanel({ docId, open, onClose, canEdit, editor }: HistoryP
                               Restore
                             </Button>
                           )}
-                          {canEdit && (
+                          {(canManage || version.createdBy.id === currentUserId) && (
                             <Button
                               size="iconSm"
                               variant="dangerGhost"

@@ -1,5 +1,9 @@
 import { request } from '@/lib/api'
-import type { DocumentSummary, VersionDetail, VersionSummary } from '@/types'
+import type {
+  RestoreVersionResult,
+  VersionDetail,
+  VersionSummary,
+} from '@/types'
 
 export interface CreateVersionInput {
   name: string
@@ -29,12 +33,11 @@ export const versionsApi = {
     return data.version
   },
 
-  async restore(docId: string, versionId: string): Promise<DocumentSummary> {
-    const data = await request<{ doc: DocumentSummary }>(
+  async restore(docId: string, versionId: string): Promise<RestoreVersionResult> {
+    return request<RestoreVersionResult>(
       `/api/docs/${docId}/versions/${versionId}/restore`,
       { method: 'POST' },
     )
-    return data.doc
   },
 
   async remove(docId: string, versionId: string): Promise<void> {

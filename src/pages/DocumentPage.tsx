@@ -371,6 +371,8 @@ function DocumentWorkspace({ doc, user }: { doc: DocumentDetail; user: User }) {
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         canEdit={canEdit}
+        canManage={canManage}
+        currentUserId={user.id}
         editor={editor}
       />
 

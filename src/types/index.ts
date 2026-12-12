@@ -60,6 +60,11 @@ export interface VersionDetail extends VersionSummary {
   contentJSON?: unknown | null
 }
 
+export interface RestoreVersionResult {
+  doc: DocumentSummary
+  version: VersionDetail
+}
+
 export interface AwarenessUser {
   id: string
   name: string
