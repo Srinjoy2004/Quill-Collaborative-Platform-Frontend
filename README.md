@@ -20,7 +20,7 @@ documented in [`../backend/README.md`](../backend/README.md) and
 | Realtime | Yjs document sync over WebSocket, live cursors, presence avatars |
 | Sharing | Members list, invite by email (emailed, pending for people without accounts, resend, revoke), role changes, remove access, copy link |
 | History | Save named versions, preview (sanitized HTML), restore, delete |
-| Export | HTML, plain text and Markdown via the backend export endpoint |
+| Export | HTML, plain text, Markdown, PDF and Word (.docx) via the backend export endpoint |
 | Offline | IndexedDB cache (`y-indexeddb`), connection badge, offline banner |
 | Roles | Owner / editor / commenter / viewer with UI-level restrictions |
 | UX | Responsive layout, loading skeletons, empty states, toasts, confirm dialogs, error boundary |
